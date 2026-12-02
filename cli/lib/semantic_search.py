@@ -39,16 +39,21 @@ class SemanticSearch:
         return self.build_embeddings(documents)
 
     def search(self, query, limit):
-        if not self.embeddings:
+        if self.embeddings is None or self.documents is None:
             raise ValueError("No embeddings loaded. Call `load_or_create_embeddings` first.")
         embedding = self.generate_embedding(query)
-        for doc in embedding[""]
+        #similarity_score = [cosine_similarity(embedding, doc_embedding) for doc_embedding in self.embeddings]
+        doc_sim = []
+        for i, doc in enumerate(self.documents):
+            doc_sim.append((cosine_similarity(embedding, self.embeddings[i]), doc))
+        doc_sim.sort(key=lambda x: x[0], reverse=True)
+        return [{ "similarity_score": doc[0], "title": doc[1]["title"], "description": doc[1]["description"] } for doc in doc_sim[:limit]]
 
 
 def verify_model():
-    sematicsearch = SemanticSearch()
-    print(f"Model loaded: {sematicsearch.model}")
-    print(f"Max sequence length: {sematicsearch.model.max_seq_length}")
+    semanticsearch = SemanticSearch()
+    print(f"Model loaded: {semanticsearch.model}")
+    print(f"Max sequence length: {semanticsearch.model.max_seq_length}")
 
 
 def embed_text(text):
@@ -84,3 +89,15 @@ def cosine_similarity(vec1: np.ndarray, vec2: np.ndarray) -> float:
         return 0.0
 
     return dot_product / (norm1 * norm2)
+
+
+def semantic_search(query, limit):
+    semanticsearch = SemanticSearch()
+    movies = load_movies("data/movies.json")
+    semanticsearch.load_or_create_embeddings(movies)
+    results = semanticsearch.search(query, limit)
+    i = 1
+    for result in results:
+        print(f"{i}. {result['title']} (Score: {result['similarity_score']:.4f})\n {result['description']}\n")
+        i += 1
+
